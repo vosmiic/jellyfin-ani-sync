@@ -110,4 +110,22 @@ public class SyncHelperTests {
 
         Assert.IsFalse(SyncHelper.MediaShouldBeIgnored(movie));
     }
+
+    [Test]
+    public void MediaShouldBeSkipped_RespectsOnlyTaggedSeries() {
+        var seriesId = Guid.NewGuid();
+        _mockLibraryManager.Setup(m => m.GetItemById(seriesId))
+            .Returns(new Series { Tags = new[] { "JAS-Track" } });
+        var trackedEpisode = new Episode { Tags = Array.Empty<string>(), SeriesId = seriesId };
+        var untrackedEpisode = new Episode { Tags = Array.Empty<string>() };
+        var trackedButIgnored = new Episode { Tags = new[] { IgnoreTag }, SeriesId = seriesId };
+        var on = new jellyfin_ani_sync.Models.UserConfig { OnlyTaggedSeries = true };
+        var off = new jellyfin_ani_sync.Models.UserConfig();
+
+        Assert.IsFalse(SyncHelper.MediaShouldBeSkipped(trackedEpisode, on));
+        Assert.IsTrue(SyncHelper.MediaShouldBeSkipped(untrackedEpisode, on));
+        Assert.IsTrue(SyncHelper.MediaShouldBeSkipped(trackedButIgnored, on));
+        Assert.IsFalse(SyncHelper.MediaShouldBeSkipped(untrackedEpisode, off));
+        Assert.IsFalse(SyncHelper.MediaShouldBeSkipped(untrackedEpisode, null));
+    }
 }

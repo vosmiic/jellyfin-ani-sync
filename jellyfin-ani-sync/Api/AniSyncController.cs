@@ -376,6 +376,7 @@ namespace jellyfin_ani_sync.Api {
                     UserId = jellyfinUser.Id,
                     PlanToWatchOnly = dto.PlanToWatchOnly,
                     RewatchCompleted = dto.RewatchCompleted,
+                    OnlyTaggedSeries = dto.OnlyTaggedSeries,
                     LibraryToCheck = dto.LibraryToCheck
                 };
 
@@ -387,6 +388,7 @@ namespace jellyfin_ani_sync.Api {
             {
                 userConfig.PlanToWatchOnly = dto.PlanToWatchOnly;
                 userConfig.RewatchCompleted = dto.RewatchCompleted;
+                userConfig.OnlyTaggedSeries = dto.OnlyTaggedSeries;
                 userConfig.LibraryToCheck = dto.LibraryToCheck;
             }
 

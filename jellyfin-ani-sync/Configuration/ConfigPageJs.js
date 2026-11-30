@@ -252,6 +252,7 @@ async function initialLoad(common) {
             PluginConfig.LibraryToCheck = currentUser.LibraryToCheck || [];
             document.querySelector('#PlanToWatchOnly').checked = currentUser.PlanToWatchOnly;
             document.querySelector('#RewatchCompleted').checked = currentUser.RewatchCompleted;
+            document.querySelector('#OnlyTaggedSeries').checked = currentUser.OnlyTaggedSeries || false;
             Dashboard.hideLoadingMsg();
 
             ApiClient.getVirtualFolders(PluginConfig.pluginUniqueId).then(function (result) {
@@ -428,6 +429,7 @@ async function initialLoad(common) {
             userConfig.UserId = userId;
             userConfig.PlanToWatchOnly = document.querySelector('#PlanToWatchOnly').checked;
             userConfig.RewatchCompleted = document.querySelector('#RewatchCompleted').checked;
+            userConfig.OnlyTaggedSeries = document.querySelector('#OnlyTaggedSeries').checked;
 
             if (document.querySelector('#selectProvider').value === "Annict") {
                 // just save the details directly

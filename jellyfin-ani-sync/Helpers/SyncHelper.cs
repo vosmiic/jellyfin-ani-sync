@@ -149,6 +149,21 @@ public class SyncHelper {
         return HasIgnoreTag(item) || HasIgnoreTag(item.GetParent()) || (item is Episode episode && HasIgnoreTag(episode.Series));
     }
 
+    private const string TrackTag = "jas-track";
+
+    private static bool HasTrackTag(BaseItem? item) => item?.Tags.Contains(TrackTag, StringComparer.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Whether the item should be skipped for this user: the ignore tag always wins; with OnlyTaggedSeries on,
+    /// anything without the track tag on the item, its parent season or its series is skipped too.
+    /// </summary>
+    public static bool MediaShouldBeSkipped(BaseItem item, jellyfin_ani_sync.Models.UserConfig? userConfig) {
+        if (item == null) return false;
+        if (MediaShouldBeIgnored(item)) return true;
+        if (userConfig?.OnlyTaggedSeries != true) return false;
+        return !(HasTrackTag(item) || HasTrackTag(item.GetParent()) || (item is Episode episode && HasTrackTag(episode.Series)));
+    }
+
     public class AnimeListAnimeOfflineDatabaseCombo {
         public AnimeListHelpers.AnimeListAnime AnimeListAnime { get; set; }
         public AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse OfflineDatabaseResponse { get; set; }

@@ -147,6 +147,7 @@ public class Sync {
             _logger.LogError($"(Sync) User with ID of {userId} not found");
             return;
         }
+        var userConfig = Plugin.Instance?.PluginConfiguration.UserConfig.FirstOrDefault(uc => uc.UserId == user.Id);
         foreach (BaseItem baseItem in userLibrary) {
             if (SyncHelper.MediaShouldBeIgnored(baseItem)) {
                 _logger.LogDebug($"(Sync) Ignoring {baseItem.Name}; ignore tag detected");
@@ -165,8 +166,9 @@ public class Sync {
 
                     foreach ((Season season, DateTime? completedAt, int episodesWatched) seasonsTuple in seasonsToMarkAsPlayed) {
                         if (seasonsTuple.season != null) {
-                            if (SyncHelper.MediaShouldBeIgnored(seasonsTuple.season)) {
-                                _logger.LogDebug($"(Sync) Ignoring {seasonsTuple.season.Name}; ignore tag detected");
+                            // Season-level check also sees the series' tags, so a jas-track on either the season or the series counts.
+                            if (SyncHelper.MediaShouldBeSkipped(seasonsTuple.season, userConfig)) {
+                                _logger.LogDebug($"(Sync) Skipping {seasonsTuple.season.Name}; ignore tag detected or jas-track tag missing");
                                 continue;
                             }
 
