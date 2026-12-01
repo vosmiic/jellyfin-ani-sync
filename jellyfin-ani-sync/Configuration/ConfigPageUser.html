@@ -11,6 +11,12 @@
                 </div>
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label">
+                        <input id="OnlyTaggedSeries" name="OnlyTaggedSeries" type="checkbox" is="emby-checkbox"/>
+                        <span>Only sync series tagged jas-track?</span>
+                    </label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label">
                         <input id="RewatchCompleted" name="RewatchCompleted" type="checkbox" is="emby-checkbox"/>
                         <span>Automatically set completed shows as rewatching?</span>
                     </label>
@@ -173,6 +179,7 @@ async function initialLoad(common) {
             let libraryToCheck = userConfig.LibraryToCheck || [];
             page.querySelector('#PlanToWatchOnly').checked = userConfig.PlanToWatchOnly ?? true;
             page.querySelector('#RewatchCompleted').checked = userConfig.RewatchCompleted ?? true;
+            page.querySelector('#OnlyTaggedSeries').checked = userConfig.OnlyTaggedSeries ?? false;
             updateProviderSelection(common, userConfig);
             Dashboard.hideLoadingMsg();
 
@@ -201,8 +208,9 @@ async function initialLoad(common) {
         const LibraryToCheck = Array.from(page.querySelectorAll('.library:checked')).map(el => el.id);
         const PlanToWatchOnly = page.querySelector('#PlanToWatchOnly').checked;
         const RewatchCompleted = page.querySelector('#RewatchCompleted').checked;
+        const OnlyTaggedSeries = page.querySelector('#OnlyTaggedSeries').checked;
 
-        const body = { LibraryToCheck, PlanToWatchOnly, RewatchCompleted, provider };
+        const body = { LibraryToCheck, PlanToWatchOnly, RewatchCompleted, OnlyTaggedSeries, provider };
         try {
             const url = ApiClient.getUrl(`/AniSync/user/configuration?user=${encodeURIComponent(currentUserId)}`);
             await ApiClient.ajax({ type: "PUT", url, data: JSON.stringify(body), contentType: "application/json" });

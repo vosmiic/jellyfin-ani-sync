@@ -89,6 +89,11 @@ namespace jellyfin_ani_sync {
                 return;
             }
 
+            if (SyncHelper.MediaShouldBeSkipped(e, _userConfig)) {
+                _logger.LogDebug($"(Sync) Skipping {e.Name}; ignore tag detected or jas-track tag missing");
+                return;
+            }
+
             if (LibraryCheck(_userConfig, _libraryManager, _logger, e) && video is Episode or Movie && playedToCompletion) {
                 if ((video is Episode && (episode.IndexNumber == null ||
                                           episode.Season.IndexNumber == null)) ||

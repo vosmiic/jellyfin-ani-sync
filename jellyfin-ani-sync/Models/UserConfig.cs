@@ -47,7 +47,12 @@ namespace jellyfin_ani_sync.Models {
         /// Gets or sets a value indicating whether the plugin should automatically set completed shows as re-watching.
         /// </summary>
         public bool RewatchCompleted { get; set; }
-        
+
+        /// <summary>
+        /// Gets or sets a value indicating whether only media tagged jas-track (on the item, its season or its series) should be synced.
+        /// </summary>
+        public bool OnlyTaggedSeries { get; set; }
+
         public string[] LibraryToCheck { get; set; }
     }
 }
