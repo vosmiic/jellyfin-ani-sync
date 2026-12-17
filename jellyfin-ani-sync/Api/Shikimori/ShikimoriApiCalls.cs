@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging;
 namespace jellyfin_ani_sync.Api.Shikimori;
 
 public class ShikimoriApiCalls {
+    private const string UserIdKey = "ShikimoriUserId";
     private readonly ILogger<ShikimoriApiCalls> _logger;
     private readonly AuthApiCall _authApiCall;
     private readonly string _apiBaseUrl = ProviderHelpers.GetShikimoriDomain() + "api";
@@ -106,12 +107,20 @@ public class ShikimoriApiCalls {
             try {
                 User? user = JsonSerializer.Deserialize<User>(streamText);
 
-                if (user != null) {
-                    _userConfig?.KeyPairs.Add(new KeyPairs {
-                        Key = "ShikimoriUserId",
-                        Value = user.Id.ToString()
-                    });
+                if (user == null || _userConfig == null) {
+                    return user;
+                }
 
+                var keyPairs = _userConfig.KeyPairs;
+                string userId = user.Id.ToString();
+                lock (keyPairs) {
+                    var storedIds = keyPairs.FindAll(pair => pair.Key == UserIdKey);
+                    if (storedIds.Count == 1 && storedIds[0].Value == userId) {
+                        return user;
+                    }
+
+                    keyPairs.RemoveAll(pair => pair.Key == UserIdKey);
+                    keyPairs.Add(new KeyPairs { Key = UserIdKey, Value = userId });
                     Plugin.Instance?.SaveConfiguration();
                 }
 
@@ -292,7 +301,14 @@ public class ShikimoriApiCalls {
     }
 
     private async Task<string?> GetUserId() {
-        string? shikimoriUserId = _userConfig?.KeyPairs.FirstOrDefault(keypair => keypair.Key == "ShikimoriUserId")?.Value;
+        string? shikimoriUserId = null;
+        if (_userConfig != null) {
+            var keyPairs = _userConfig.KeyPairs;
+            lock (keyPairs) {
+                shikimoriUserId = keyPairs.Find(pair => pair.Key == UserIdKey)?.Value;
+            }
+        }
+
         if (shikimoriUserId == null || string.IsNullOrEmpty(shikimoriUserId))  {
             _logger.LogInformation("No Shikimori user ID stored in the config. Attempting to retrieve...");
             User? user = await GetUserInformation();

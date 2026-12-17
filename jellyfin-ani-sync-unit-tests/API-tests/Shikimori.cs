@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -26,7 +27,7 @@ public class Shikimori {
     private Mock<IHttpContextAccessor> _httpContextAccessor;
     private IHttpClientFactory _httpClientFactory;
 
-    private void Setup(List<Helpers.HttpCall> httpCalls) {
+    private void Setup(List<Helpers.HttpCall> httpCalls, List<KeyPairs>? keyPairs = null) {
         _loggerFactory = new NullLoggerFactory();
         _serverApplicationHost = new Mock<IServerApplicationHost>();
         _httpContextAccessor = new Mock<IHttpContextAccessor>();
@@ -41,12 +42,20 @@ public class Shikimori {
                     RefreshToken = "refreshToken"
                 }
             },
-            KeyPairs = new List<KeyPairs>()
+            KeyPairs = keyPairs ?? new List<KeyPairs>()
         });
     }
 
-    [Test]
-    public async Task TestGetUser() {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TestGetUser_CachesOneCurrentShikimoriId(bool hasStaleIds) {
+        var kitsuId = new KeyPairs { Key = "KitsuUserId", Value = "42" };
+        var keyPairs = new List<KeyPairs> { kitsuId };
+        if (hasStaleIds) {
+            keyPairs.Add(new KeyPairs { Key = "ShikimoriUserId", Value = "2" });
+            keyPairs.Add(new KeyPairs { Key = "ShikimoriUserId", Value = "3" });
+        }
+
         Setup(new List<Helpers.HttpCall> {
             new () {
                 RequestMethod = HttpMethod.Get,
@@ -56,10 +65,16 @@ public class Shikimori {
                     Id = 1
                 })
             }
-        });
-        var result = await _shikimoriApiCalls.GetUserInformation();
+        }, keyPairs);
 
-        Assert.IsNotNull(result);
+        var result = await _shikimoriApiCalls.GetUserInformation();
+        Assert.That(result?.Id, Is.EqualTo(1));
+        var storedId = keyPairs.Single(pair => pair.Key == "ShikimoriUserId");
+        Assert.That(storedId.Value, Is.EqualTo("1"));
+
+        var repeatedResult = await _shikimoriApiCalls.GetUserInformation();
+        Assert.That(repeatedResult?.Id, Is.EqualTo(1));
+        Assert.That(keyPairs, Is.EquivalentTo(new[] { kitsuId, storedId }));
     }
 
     [Test]
