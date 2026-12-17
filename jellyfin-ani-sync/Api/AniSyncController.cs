@@ -111,7 +111,7 @@ namespace jellyfin_ani_sync.Api {
         [Route("passwordGrant")]
         public async Task<IActionResult> PasswordGrantAuthentication(ApiName provider, string userId, string username, string password) {
             try {
-                new ApiAuthentication(provider, _httpClientFactory, _serverApplicationHost, _httpContextAccessor, _loggerFactory, _memoryCache, _delayer, new ProviderApiAuth { ClientId = username, ClientSecret = password }).GetToken(Guid.Parse(userId));
+                await new ApiAuthentication(provider, _httpClientFactory, _serverApplicationHost, _httpContextAccessor, _loggerFactory, _memoryCache, _delayer, new ProviderApiAuth { ClientId = username, ClientSecret = password }).GetToken(Guid.Parse(userId));
             } catch (Exception e) {
                 return StatusCode(500, $"Could not authenticate; {e.Message}");
             }
@@ -121,17 +121,9 @@ namespace jellyfin_ani_sync.Api {
 
                 if (userConfig != null) {
                     KitsuApiCalls kitsuApiCalls = new KitsuApiCalls(_httpClientFactory, _loggerFactory, _serverApplicationHost, _httpContextAccessor, _memoryCache, _delayer, userConfig);
-                    var kitsuUserConfig = await kitsuApiCalls.GetUserInformation();
-                    if (kitsuUserConfig == null)
+                    if (!await kitsuApiCalls.CacheCurrentUserId()) {
                         return StatusCode(500, "Could not authenticate");
-                    var existingKeyPair = userConfig.KeyPairs.FirstOrDefault(item => item.Key == "KitsuUserId");
-                    if (existingKeyPair != null) {
-                        existingKeyPair.Value = kitsuUserConfig.Id.ToString();
-                    } else {
-                        userConfig.KeyPairs.Add(new KeyPairs { Key = "KitsuUserId", Value = kitsuUserConfig.Id.ToString() });
                     }
-
-                    Plugin.Instance?.SaveConfiguration();
                 }
             }
 

@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging;
 namespace jellyfin_ani_sync.Api.Shikimori;
 
 public class ShikimoriApiCalls {
+    private const string UserIdKey = "ShikimoriUserId";
     private readonly ILogger<ShikimoriApiCalls> _logger;
     private readonly AuthApiCall _authApiCall;
     private readonly string _apiBaseUrl = ProviderHelpers.GetShikimoriDomain() + "api";
@@ -106,12 +107,7 @@ public class ShikimoriApiCalls {
             try {
                 User? user = JsonSerializer.Deserialize<User>(streamText);
 
-                if (user != null) {
-                    _userConfig?.KeyPairs.Add(new KeyPairs {
-                        Key = "ShikimoriUserId",
-                        Value = user.Id.ToString()
-                    });
-
+                if (user != null && _userConfig?.SetKeyPairValue(UserIdKey, user.Id.ToString()) == true) {
                     Plugin.Instance?.SaveConfiguration();
                 }
 
@@ -292,7 +288,7 @@ public class ShikimoriApiCalls {
     }
 
     private async Task<string?> GetUserId() {
-        string? shikimoriUserId = _userConfig?.KeyPairs.FirstOrDefault(keypair => keypair.Key == "ShikimoriUserId")?.Value;
+        string? shikimoriUserId = _userConfig?.GetKeyPairValue(UserIdKey);
         if (shikimoriUserId == null || string.IsNullOrEmpty(shikimoriUserId))  {
             _logger.LogInformation("No Shikimori user ID stored in the config. Attempting to retrieve...");
             User? user = await GetUserInformation();
