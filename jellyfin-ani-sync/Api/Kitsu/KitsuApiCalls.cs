@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 
 namespace jellyfin_ani_sync.Api.Kitsu {
     public class KitsuApiCalls {
-        internal const string UserIdKey = "KitsuUserId";
+        private const string UserIdKey = "KitsuUserId";
         private readonly string ApiUrl = "https://kitsu.io/api/edge";
         private readonly ILogger<KitsuApiCalls> _logger;
         private readonly AuthApiCall _authApiCall;
@@ -65,6 +65,19 @@ namespace jellyfin_ani_sync.Api.Kitsu {
             }
 
             return null;
+        }
+
+        internal async Task<bool> CacheCurrentUserId() {
+            var user = await GetUserInformation();
+            if (user == null) {
+                return false;
+            }
+
+            if (_userConfig.SetKeyPairValue(UserIdKey, user.Id.ToString())) {
+                Plugin.Instance?.SaveConfiguration();
+            }
+
+            return true;
         }
 
         public async Task<MalApiCalls.User> GetUserInformation() {

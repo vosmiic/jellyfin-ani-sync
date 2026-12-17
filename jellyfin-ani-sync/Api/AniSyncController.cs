@@ -121,11 +121,8 @@ namespace jellyfin_ani_sync.Api {
 
                 if (userConfig != null) {
                     KitsuApiCalls kitsuApiCalls = new KitsuApiCalls(_httpClientFactory, _loggerFactory, _serverApplicationHost, _httpContextAccessor, _memoryCache, _delayer, userConfig);
-                    var kitsuUserConfig = await kitsuApiCalls.GetUserInformation();
-                    if (kitsuUserConfig == null)
+                    if (!await kitsuApiCalls.CacheCurrentUserId()) {
                         return StatusCode(500, "Could not authenticate");
-                    if (userConfig.SetKeyPairValue(KitsuApiCalls.UserIdKey, kitsuUserConfig.Id.ToString())) {
-                        Plugin.Instance?.SaveConfiguration();
                     }
                 }
             }
