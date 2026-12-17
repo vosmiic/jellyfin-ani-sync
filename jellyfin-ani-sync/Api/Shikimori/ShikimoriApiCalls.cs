@@ -107,20 +107,7 @@ public class ShikimoriApiCalls {
             try {
                 User? user = JsonSerializer.Deserialize<User>(streamText);
 
-                if (user == null || _userConfig == null) {
-                    return user;
-                }
-
-                var keyPairs = _userConfig.KeyPairs;
-                string userId = user.Id.ToString();
-                lock (keyPairs) {
-                    var storedIds = keyPairs.FindAll(pair => pair.Key == UserIdKey);
-                    if (storedIds.Count == 1 && storedIds[0].Value == userId) {
-                        return user;
-                    }
-
-                    keyPairs.RemoveAll(pair => pair.Key == UserIdKey);
-                    keyPairs.Add(new KeyPairs { Key = UserIdKey, Value = userId });
+                if (user != null && _userConfig?.SetKeyPairValue(UserIdKey, user.Id.ToString()) == true) {
                     Plugin.Instance?.SaveConfiguration();
                 }
 
@@ -301,14 +288,7 @@ public class ShikimoriApiCalls {
     }
 
     private async Task<string?> GetUserId() {
-        string? shikimoriUserId = null;
-        if (_userConfig != null) {
-            var keyPairs = _userConfig.KeyPairs;
-            lock (keyPairs) {
-                shikimoriUserId = keyPairs.Find(pair => pair.Key == UserIdKey)?.Value;
-            }
-        }
-
+        string? shikimoriUserId = _userConfig?.GetKeyPairValue(UserIdKey);
         if (shikimoriUserId == null || string.IsNullOrEmpty(shikimoriUserId))  {
             _logger.LogInformation("No Shikimori user ID stored in the config. Attempting to retrieve...");
             User? user = await GetUserInformation();

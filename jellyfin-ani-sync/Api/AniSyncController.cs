@@ -124,14 +124,9 @@ namespace jellyfin_ani_sync.Api {
                     var kitsuUserConfig = await kitsuApiCalls.GetUserInformation();
                     if (kitsuUserConfig == null)
                         return StatusCode(500, "Could not authenticate");
-                    var existingKeyPair = userConfig.KeyPairs.FirstOrDefault(item => item.Key == "KitsuUserId");
-                    if (existingKeyPair != null) {
-                        existingKeyPair.Value = kitsuUserConfig.Id.ToString();
-                    } else {
-                        userConfig.KeyPairs.Add(new KeyPairs { Key = "KitsuUserId", Value = kitsuUserConfig.Id.ToString() });
+                    if (userConfig.SetKeyPairValue(KitsuApiCalls.UserIdKey, kitsuUserConfig.Id.ToString())) {
+                        Plugin.Instance?.SaveConfiguration();
                     }
-
-                    Plugin.Instance?.SaveConfiguration();
                 }
             }
 
