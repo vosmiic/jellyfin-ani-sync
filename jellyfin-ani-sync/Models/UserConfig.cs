@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using jellyfin_ani_sync.Configuration;
 
 namespace jellyfin_ani_sync.Models {
     public class UserConfig : UserEditableConfig {
+        private List<KeyPairs> _keyPairs = new();
+        private readonly object _keyPairsLock = new();
+
         public UserConfig() {
             // set default options here
             PlanToWatchOnly = true;
@@ -24,7 +28,30 @@ namespace jellyfin_ani_sync.Models {
         /// <summary>
         /// Key pair values for any data that needs to be stored but doesn't fit anywhere else.
         /// </summary>
-        public List<KeyPairs> KeyPairs { get; set; }
+        public List<KeyPairs> KeyPairs {
+            get => _keyPairs;
+            set => _keyPairs = value ?? new List<KeyPairs>();
+        }
+
+        [return: MaybeNull]
+        internal string GetKeyPairValue(string key) {
+            lock (_keyPairsLock) {
+                return _keyPairs.Find(pair => pair.Key == key)?.Value;
+            }
+        }
+
+        internal bool SetKeyPairValue(string key, string value) {
+            lock (_keyPairsLock) {
+                var existing = _keyPairs.FindAll(pair => pair.Key == key);
+                if (existing.Count == 1 && existing[0].Value == value) {
+                    return false;
+                }
+
+                _keyPairs.RemoveAll(pair => pair.Key == key);
+                _keyPairs.Add(new KeyPairs { Key = key, Value = value });
+                return true;
+            }
+        }
 
         public void AddUserApiAuth(UserApiAuth userApiAuth) {
             if (UserApiAuth != null) {
